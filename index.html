@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>ROGZZ · Social</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&family=Poppins:wght@400;500;600;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, .logo-text { font-family: 'Poppins', sans-serif; }
+        
+        .calligraphy-K {
+            font-family: 'Dancing Script', cursive;
+            font-weight: 700;
+            font-size: 5.5rem;
+            background: linear-gradient(135deg, #8b5cf6, #3b82f6, #06b6d4);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-block;
+            transform: rotate(-3deg);
+        }
+        
+        .splash-screen { transition: opacity 0.8s; }
+        .toast-enter { animation: slideIn 0.3s; }
+        @keyframes slideIn { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .message-bubble { max-width: 75%; word-wrap: break-word; }
+        .story-progress-bar { transition: width 0.1s linear; }
+        .fullscreen-chat { height: 100vh; height: 100dvh; }
+        
+        @media (max-width: 768px) {
+            .message-bubble { max-width: 85%; }
+        }
+        
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        
+        .context-menu { position: fixed; background: white; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); z-index: 1000; min-width: 200px; }
+        .dark .context-menu { background: #1f2937; }
+        .context-menu-item { padding: 12px 16px; cursor: pointer; }
+        .context-menu-item:hover { background: #f3f4f6; }
+        .dark .context-menu-item:hover { background: #374151; }
+        
+        .pb-safe { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+        
+        /* Clean video - no controls */
+        video::-webkit-media-controls { display: none !important; }
+        video::-webkit-media-controls-enclosure { display: none !important; }
+        video::-webkit-media-controls-panel { display: none !important; }
+        
+        /* Note styles */
+        .note-bubble {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white;
+            border-radius: 20px;
+            padding: 8px 16px;
+            max-width: 200px;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+
+<!-- SPLASH -->
+<div id="splashScreen" class="splash-screen fixed inset-0 z-50 flex flex-col items-center justify-center bg-white dark:bg-gray-950">
+    <div class="text-center">
+        <div class="calligraphy-K mb-3">K</div>
+        <div class="text-6xl font-bold">ROGZZ</div>
+        <div class="mt-6 text-base text-gray-500">by Jamleck</div>
+        <div class="mt-12 w-14 h-14 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+    </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="appContainer" class="hidden relative min-h-screen pb-safe">
+
+    <!-- HEADER -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <span class="calligraphy-K text-3xl">K</span>
+            <span class="text-2xl font-bold">ROGZZ</span>
+        </div>
+        <div class="flex items-center gap-3">
+            <button id="notificationBell" class="relative p-2"><i class="fas fa-bell text-xl"></i><span id="unreadBadge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full hidden"></span></button>
+        </div>
+    </header>
+
+    <!-- NOTIFICATION PANEL -->
+    <div id="notificationPanel" class="hidden fixed top-16 right-4 w-96 max-h-96 overflow-y-auto bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border z-40">
+        <div class="p-4 border-b flex justify-between"><h3 class="font-bold">Notifications</h3><button id="markAllReadBtn" class="text-sm text-blue-600">Mark all read</button></div>
+        <div id="notifList" class="divide-y"></div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main id="mainContent" class="px-3 pt-3 max-w-2xl mx-auto lg:max-w-4xl"></main>
+
+    <!-- BOTTOM NAV -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md border-t z-30 px-2 py-2 flex justify-around safe-bottom">
+        <button data-tab="home" class="tab-btn flex flex-col items-center p-2 text-blue-600"><i class="fas fa-home text-2xl"></i><span class="text-xs">Home</span></button>
+        <button data-tab="search" class="tab-btn flex flex-col items-center p-2 text-gray-500"><i class="fas fa-search text-2xl"></i><span class="text-xs">Search</span></button>
+        <button data-tab="messages" class="tab-btn flex flex-col items-center p-2 text-gray-500"><i class="fas fa-comment-dots text-2xl"></i><span class="text-xs">Messages</span></button>
+        <button data-tab="profile" class="tab-btn flex flex-col items-center p-2 text-gray-500"><i class="fas fa-user text-2xl"></i><span class="text-xs">Profile</span></button>
+    </nav>
+
+    <!-- MODALS & TOAST -->
+    <div id="modalContainer" class="fixed inset-0 z-50 flex items-center justify-center pointer-events-none"></div>
+    <div id="contextMenu" class="context-menu hidden"></div>
+    <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+</div>
+
+<script>
+(function(){
+    "use strict";
+    
+    // ========== CONFIGURATION ==========
+    const getAPIBaseURL = () => {
+        const hostname = window.location.hostname;
+        const port = '5000';
+        if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '') {
+            return `http://localhost:${port}/api`;
+        }
+        return `http://${hostname}:${port}/api`;
+    };
+    const API_BASE = getAPIBaseURL();
+    console.log('📡 API:', API_BASE);
+    
+    // ========== STATE ==========
+    const State = {
+        currentUser: null, token: null, theme: 'light', activeTab: 'home',
+        users: [], posts: [], chats: [], messages: [], stories: [], notes: [], notifications: [],
+        savedPosts: new Set(), currentStoryIndex: 0
+    };
+    
+    // ========== UTILITIES ==========
+    function showToast(msg, type='info') {
+        const c = document.getElementById('toastContainer');
+        const t = document.createElement('div');
+        t.className = `toast-enter px-4 py-3 rounded-xl shadow-lg text-white ${type==='error'?'bg-red-500':type==='success'?'bg-green-600':'bg-gray-800'}`;
+        t.innerHTML = `<i class="fas fa-${type==='error'?'exclamation-circle':'check-circle'} mr-2"></i>${msg}`;
+        c.appendChild(t); setTimeout(()=>t.remove(), 3000);
+    }
+    
+    function generateId(p='') { return p + Date.now() + '-' + Math.random().toString(36).substr(2,9); }
+    
+    function formatTime(ts) {
+        if(!ts) return '';
+        const d = new Date(ts), now = new Date(), diff = now - d;
+        if(diff < 60000) return 'Just now';
+        if(diff < 3600000) return Math.floor(diff/60000) + 'm';
+        if(diff < 86400000) return Math.floor(diff/3600000) + 'h';
+        return d.toLocaleDateString();
+    }
+    
+    function fileToBase64(file) {
+        return new Promise((res, rej) => {
+            if(!file) return rej('No file');
+            const r = new FileReader(); r.onload = ()=> res(r.result); r.onerror = rej; r.readAsDataURL(file);
+        });
+    }
+    
+    async function apiCall(endpoint, options={}) {
+        const headers = { ...options.headers };
+        if(!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+        if(State.token) headers['Authorization'] = `Bearer ${State.token}`;
+        
+        try {
+            const res = await fetch(API_BASE + endpoint, { ...options, headers });
+            if(!res.ok) throw new Error(await res.text());
+            return res.json();
+        } catch(e) {
+            console.warn('API error:', e);
+            throw e;
+        }
+    }
+    
+    // ========== MEDIA FALLBACK ==========
+    function renderMedia(url, type) {
+        if(!url) return `<div class="w-full h-48 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center"><span class="calligraphy-K text-4xl">K</span></div>`;
+        
+        if(type === 'image' || type?.startsWith('image')) {
+            return `<img src="${url}" class="w-full rounded-lg" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'" loading="lazy"><div class="hidden w-full h-48 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center"><span class="calligraphy-K text-4xl">K</span></div>`;
+        } else {
+            return `<video autoplay muted loop playsinline class="w-full rounded-lg" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"><source src="${url}" type="video/mp4"></video><div class="hidden w-full h-48 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center"><span class="calligraphy-K text-4xl">K</span></div>`;
+        }
+    }
+    
+    // ========== AUTH ==========
+    function showAuth(mode='login') {
+        document.getElementById('mainContent').innerHTML = `
+            <div class="min-h-[80vh] flex items-center justify-center">
+                <div class="w-full max-w-md bg-white dark:bg-gray-800 rounded-3xl shadow-2xl p-8">
+                    <div class="text-center mb-8"><span class="calligraphy-K text-6xl">K</span><h2 class="text-3xl font-bold mt-2">${mode==='login'?'Welcome':'Join ROGZZ'}</h2></div>
+                    <div id="authForm"></div>
+                    <p class="text-xs text-center mt-6 text-gray-500">
+                        By continuing, you agree to our 
+                        <button class="text-blue-500 underline" onclick="showPrivacyPolicy()">Privacy Policy</button> & 
+                        <button class="text-blue-500 underline" onclick="showTerms()">Terms</button>
+                    </p>
+                </div>
+            </div>`;
+        renderAuthForm(mode);
+    }
+    
+    function renderAuthForm(mode) {
+        const c = document.getElementById('authForm');
+        c.innerHTML = mode==='login' ? `
+            <input type="email" id="loginEmail" placeholder="Email" class="w-full p-3 border rounded-xl mb-2 bg-gray-50 dark:bg-gray-700">
+            <input type="password" id="loginPass" placeholder="Password" class="w-full p-3 border rounded-xl mb-4 bg-gray-50 dark:bg-gray-700">
+            <button id="loginBtn" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 rounded-xl font-semibold">Sign In</button>
+            <p class="text-center mt-2">No account? <button class="text-blue-600 switch-auth" data-mode="register">Sign Up</button></p>
+            <p class="text-xs text-center mt-4 text-gray-500">Demo: admin@rogzz.com / Admin123</p>` : `
+            <input type="text" id="regName" placeholder="Full name" class="w-full p-3 border rounded-xl mb-2 bg-gray-50 dark:bg-gray-700">
+            <input type="email" id="regEmail" placeholder="Email" class="w-full p-3 border rounded-xl mb-2 bg-gray-50 dark:bg-gray-700">
+            <input type="password" id="regPass" placeholder="Password" class="w-full p-3 border rounded-xl mb-4 bg-gray-50 dark:bg-gray-700">
+            <button id="registerBtn" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 rounded-xl font-semibold">Create Account</button>
+            <p class="text-center mt-2"><button class="text-blue-600 switch-auth" data-mode="login">Back to login</button></p>`;
+        
+        document.querySelectorAll('.switch-auth').forEach(b => b.addEventListener('click', ()=> renderAuthForm(b.dataset.mode)));
+        
+        if(mode==='login') {
+            document.getElementById('loginBtn').addEventListener('click', async() => {
+                try {
+                    const data = await apiCall('/auth/login', {method:'POST', body:JSON.stringify({
+                        email: document.getElementById('loginEmail').value,
+                        password: document.getElementById('loginPass').value
+                    })});
+                    State.token = data.token; State.currentUser = data.user;
+                    localStorage.setItem('rogzz_token', data.token);
+                    localStorage.setItem('rogzz_current', JSON.stringify(data.user));
+                    renderApp(); showToast(`Welcome, ${data.user.name}!`, 'success');
+                } catch(e) { showToast('Login failed', 'error'); }
+            });
+        } else {
+            document.getElementById('registerBtn').addEventListener('click', async() => {
+                try {
+                    const data = await apiCall('/auth/register', {method:'POST', body:JSON.stringify({
+                        name: document.getElementById('regName').value,
+                        email: document.getElementById('regEmail').value,
+                        password: document.getElementById('regPass').value,
+                        role: 'student'
+                    })});
+                    State.token = data.token; State.currentUser = data.user;
+                    localStorage.setItem('rogzz_token', data.token);
+                    localStorage.setItem('rogzz_current', JSON.stringify(data.user));
+                    renderApp(); showToast('Account created!', 'success');
+                } catch(e) { showToast('Registration failed', 'error'); }
+            });
+        }
+    }
+    
+    // ========== RENDER APP ==========
+    function renderApp() {
+        switchTab(State.activeTab);
+    }
+    
+    function switchTab(tab) {
+        State.activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('text-blue-600', b.dataset.tab === tab));
+        const m = document.getElementById('mainContent');
+        const renderers = { home: renderHome, search: renderSearch, messages: renderMessages, profile: ()=> renderProfile(State.currentUser.id) };
+        if(renderers[tab]) renderers[tab](m);
+    }
+    
+    // ========== HOME TAB ==========
+    let postMediaFiles = [];
+    
+    function renderHome(container) {
+        container.innerHTML = `
+            <div class="space-y-4 pb-4">
+                <!-- Stories Row -->
+                <div class="bg-white dark:bg-gray-800 rounded-2xl p-4 overflow-x-auto">
+                    <div class="flex gap-3" id="storiesRow">
+                        <button id="addStoryBtn" class="flex flex-col items-center min-w-[80px]">
+                            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 p-0.5">
+                                <div class="w-full h-full rounded-full bg-white dark:bg-gray-800 flex items-center justify-center">
+                                    <i class="fas fa-plus text-2xl text-blue-600"></i>
+                                </div>
+                            </div>
+                            <span class="text-xs mt-1">Add Story</span>
+                        </button>
+                        <div id="storiesList" class="flex gap-3"></div>
+                    </div>
+                </div>
+                
+                <!-- Create Post -->
+                <div class="bg-white dark:bg-gray-800 rounded-2xl p-4">
+                    <textarea id="postContent" placeholder="What's on your mind? Use @ to mention, # for hashtags" class="w-full bg-gray-100 dark:bg-gray-700 rounded-xl p-3 resize-none" rows="2"></textarea>
+                    <div id="mediaPreview" class="grid grid-cols-3 gap-1 mt-2"></div>
+                    <div class="flex justify-between mt-3">
+                        <div class="flex gap-2">
+                            <input type="file" id="postMediaInput" accept="image/*,video/*" multiple class="hidden">
+                            <button id="addMediaBtn" class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"><i class="fas fa-image text-green-500"></i> Photos</button>
+                        </div>
+                        <button id="publishPostBtn" class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-2 rounded-xl">Post</button>
+                    </div>
+                </div>
+                
+                <!-- Feed -->
+                <div id="feedContainer" class="space-y-4"></div>
+            </div>`;
+        
+        loadStories();
+        loadFeed();
+        
+        const mediaInput = document.getElementById('postMediaInput');
+        document.getElementById('addMediaBtn').addEventListener('click', ()=> mediaInput.click());
+        mediaInput.addEventListener('change', async (e) => {
+            postMediaFiles = Array.from(e.target.files);
+            const preview = document.getElementById('mediaPreview');
+            preview.innerHTML = postMediaFiles.map((f,i) => `
+                <div class="relative">
+                    ${f.type.startsWith('image/') ? `<img src="${URL.createObjectURL(f)}" class="w-full h-24 object-cover rounded">` : `<video src="${URL.createObjectURL(f)}" class="w-full h-24 object-cover rounded" autoplay muted loop></video>`}
+                    <button class="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 text-xs" data-index="${i}">×</button>
+                </div>
+            `).join('');
+            preview.querySelectorAll('button').forEach(b => b.addEventListener('click', ()=> { 
+                postMediaFiles.splice(b.dataset.index,1); 
+                mediaInput.value=''; 
+                preview.innerHTML=''; 
+            }));
+        });
+        
+        document.getElementById('publishPostBtn').addEventListener('click', async () => {
+            const content = document.getElementById('postContent').value;
+            if(!content && !postMediaFiles.length) return showToast('Add content', 'error');
+            
+            const formData = new FormData();
+            formData.append('content', content);
+            postMediaFiles.forEach(f => formData.append('media', f));
+            
+            try {
+                await apiCall('/posts', {method:'POST', body:formData});
+                showToast('Posted!', 'success');
+                document.getElementById('postContent').value = '';
+                postMediaFiles = [];
+                document.getElementById('mediaPreview').innerHTML = '';
+                loadFeed();
+            } catch(e) { showToast('Failed', 'error'); }
+        });
+        
+        document.getElementById('addStoryBtn').addEventListener('click', showStoryEditor);
+    }
+    
+    function loadStories() {
+        apiCall('/stories').then(stories => {
+            State.stories = stories || [];
+            const grouped = {};
+            State.stories.forEach(s => { if(!grouped[s.user_id]) grouped[s.user_id] = []; grouped[s.user_id].push(s); });
+            
+            const storiesList = document.getElementById('storiesList');
+            if(!storiesList) return;
+            
+            storiesList.innerHTML = Object.entries(grouped).map(([uid, userStories]) => {
+                const u = userStories[0]?.users || {name:'User', avatar_url:''};
+                const hasUnseen = userStories.some(s => !s.viewed_by?.includes(State.currentUser?.id));
+                return `<button class="flex flex-col items-center min-w-[80px] story-btn" data-user-id="${uid}">
+                    <div class="w-16 h-16 rounded-full p-0.5 ${hasUnseen ? 'bg-gradient-to-br from-purple-500 to-pink-500' : 'bg-gray-300'}">
+                        <div class="w-full h-full rounded-full bg-white dark:bg-gray-800 overflow-hidden">
+                            ${u.avatar_url ? `<img src="${u.avatar_url}" class="w-full h-full object-cover">` : `<span class="text-2xl flex items-center justify-center w-full h-full">${u.name?.charAt(0)||'?'}</span>`}
+                        </div>
+                    </div>
+                    <span class="text-xs mt-1 truncate max-w-[80px]">${u.name?.split(' ')[0]||'User'}</span>
+                </button>`;
+            }).join('');
+            
+            document.querySelectorAll('.story-btn').forEach(b => b.addEventListener('click', ()=> viewStory(b.dataset.userId)));
+        }).catch(() => {});
+    }
+    
+    function viewStory(userId) {
+        const stories = State.stories.filter(s => s.user_id === userId);
+        if(!stories.length) return;
+        
+        let idx = 0;
+        const user = stories[0]?.users || {name:'User'};
+        
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 z-50 bg-black flex items-center justify-center';
+        modal.innerHTML = `
+            <div class="relative w-full max-w-md h-full">
+                <div class="absolute top-4 left-0 right-0 px-4 z-10">
+                    <div class="flex gap-1">${stories.map(()=>`<div class="flex-1 h-1 bg-gray-500 rounded-full"><div class="story-progress-bar h-full bg-white rounded-full" style="width:0%"></div></div>`).join('')}</div>
+                    <div class="flex items-center gap-3 mt-4">
+                        <div class="w-10 h-10 rounded-full bg-gray-300 overflow-hidden">
+                            ${user.avatar_url ? `<img src="${user.avatar_url}" class="w-full h-full object-cover">` : user.name?.charAt(0)}
+                        </div>
+                        <span class="text-white font-semibold">${user.name}</span>
+                        <button class="close-story ml-auto text-white"><i class="fas fa-times text-2xl"></i></button>
+                    </div>
+                </div>
+                <div id="storyMediaContainer" class="w-full h-full flex items-center justify-center"></div>
+                <button class="story-prev absolute left-4 top-1/2 text-white text-4xl opacity-50"><i class="fas fa-chevron-left"></i></button>
+                <button class="story-next absolute right-4 top-1/2 text-white text-4xl opacity-50"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        
+        const container = document.getElementById('storyMediaContainer');
+        const bars = modal.querySelectorAll('.story-progress-bar');
+        let interval;
+        
+        function show(i) {
+            const s = stories[i];
+            if(s.media_url) {
+                container.innerHTML = renderMedia(s.media_url, s.media_type);
+            } else {
+                container.innerHTML = `<div class="w-full h-full flex items-center justify-center text-white text-2xl p-8 text-center" style="background: ${s.bg_color||'linear-gradient(135deg, #3b82f6, #8b5cf6)'}">${s.text_content||''}</div>`;
+            }
+            
+            if(!s.viewed_by) s.viewed_by = [];
+            if(!s.viewed_by.includes(State.currentUser?.id)) {
+                s.viewed_by.push(State.currentUser.id);
+            }
+            
+            bars.forEach((b,j) => b.style.width = j < i ? '100%' : '0%');
+            let p = 0;
+            clearInterval(interval);
+            interval = setInterval(() => { 
+                p+=1; 
+                bars[i].style.width = p+'%'; 
+                if(p>=100) { 
+                    clearInterval(interval); 
+                    i < stories.length-1 ? show(i+1) : nextUserStory(); 
+                } 
+            }, 50);
+        }
+        
+        function nextUserStory() {
+            modal.remove();
+            const users = [...new Set(State.stories.map(s => s.user_id))];
+            const nextUser = users[users.indexOf(userId)+1];
+            if(nextUser) viewStory(nextUser);
+        }
+        
+        show(0);
+        modal.querySelector('.close-story').addEventListener('click', ()=> modal.remove());
+        modal.querySelector('.story-prev').addEventListener('click', ()=> { if(idx>0) show(--idx); });
+        modal.querySelector('.story-next').addEventListener('click', ()=> { if(idx<stories.length-1) show(++idx); else nextUserStory(); });
+    }
+    
+    function showStoryEditor() {
+        const input = document.createElement('input'); 
+        input.type = 'file'; 
+        input.accept = 'image/*,video/*';
+        input.onchange = async e => {
+            const f = e.target.files[0]; 
+            if(!f) return;
+            
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4';
+            modal.innerHTML = `
+                <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-6">
+                    <h3 class="text-xl mb-4">Create Story</h3>
+                    <div class="mb-4">
+                        <button class="story-type-btn w-full py-3 border rounded-xl mb-2" data-type="media">
+                            <i class="fas fa-camera mr-2"></i>Photo/Video
+                        </button>
+                        <button class="story-type-btn w-full py-3 border rounded-xl" data-type="text">
+                            <i class="fas fa-font mr-2"></i>Text
+                        </button>
+                    </div>
+                    <div id="storyMediaSection">
+                        ${f.type.startsWith('image/') ? `<img src="${URL.createObjectURL(f)}" class="w-full rounded">` : `<video src="${URL.createObjectURL(f)}" controls class="w-full rounded"></video>`}
+                        <input type="text" id="storyCaption" placeholder="Add a caption..." class="w-full p-3 border rounded mt-2">
+                    </div>
+                    <div id="storyTextSection" class="hidden">
+                        <textarea id="storyText" placeholder="Write something..." class="w-full h-32 p-3 border rounded"></textarea>
+                        <div class="flex gap-2 mt-2">
+                            ${['#3b82f6','#8b5cf6','#ec4899','#10b981','#f59e0b'].map(c => `<button class="color-btn w-8 h-8 rounded-full" style="background:${c}" data-color="${c}"></button>`).join('')}
+                        </div>
+                    </div>
+                    <div class="flex gap-2 mt-4">
+                        <button class="flex-1 py-3 border rounded-xl cancel-btn">Cancel</button>
+                        <button class="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 rounded-xl post-btn">Post</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            let storyType = 'media';
+            let bgColor = '#3b82f6';
+            
+            modal.querySelectorAll('.story-type-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    storyType = btn.dataset.type;
+                    document.getElementById('storyMediaSection').classList.toggle('hidden', storyType !== 'media');
+                    document.getElementById('storyTextSection').classList.toggle('hidden', storyType !== 'text');
+                });
+            });
+            
+            modal.querySelectorAll('.color-btn').forEach(btn => {
+                btn.addEventListener('click', () => bgColor = btn.dataset.color);
+            });
+            
+            modal.querySelector('.cancel-btn').addEventListener('click', ()=> modal.remove());
+            modal.querySelector('.post-btn').addEventListener('click', async ()=> {
+                const fd = new FormData();
+                
+                if(storyType === 'media') {
+                    fd.append('media', f);
+                    fd.append('caption', document.getElementById('storyCaption')?.value || '');
+                } else {
+                    fd.append('text_content', document.getElementById('storyText')?.value || '');
+                    fd.append('bg_color', bgColor);
+                    fd.append('media_type', 'text');
+                }
+                
+                try {
+                    await apiCall('/stories', {method:'POST', body:fd});
+                    showToast('Story posted!', 'success'); 
+                    modal.remove(); 
+                    loadStories();
+                } catch(e) { showToast('Failed', 'error'); }
+            });
+        };
+        input.click();
+    }
+    
+    function loadFeed() {
+        apiCall('/posts').then(data => {
+            State.posts = data.posts || [];
+            const container = document.getElementById('feedContainer');
+            if(!container) return;
+            
+            container.innerHTML = State.posts.map(p => {
+                const a = p.users || {};
+                const isLiked = p.likes?.includes(State.currentUser?.id);
+                
+                return `
+                    <div class="bg-white dark:bg-gray-800 rounded-2xl p-4">
+                        <div class="flex gap-3">
+                            <button class="profile-btn w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 overflow-hidden flex-shrink-0" data-user-id="${a.id}">
+                                ${a.avatar_url ? `<img src="${a.avatar_url}" class="w-full h-full object-cover">` : `<span class="text-white flex items-center justify-center w-full h-full">${a.name?.charAt(0)||'?'}</span>`}
+                            </button>
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2">
+                                    <button class="profile-btn font-semibold hover:underline" data-user-id="${a.id}">${a.name||'Unknown'}</button>
+                                    ${a.verified ? '<i class="fas fa-check-circle text-blue-500 text-sm"></i>' : ''}
+                                    <span class="text-xs text-gray-500">${formatTime(p.created_at)}</span>
+                                </div>
+                                <p class="mt-1">${formatContent(p.content||'')}</p>
+                                ${p.media_urls?.length ? `
+                                    <div class="grid ${p.media_urls.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-1 mt-2">
+                                        ${p.media_urls.map(url => renderMedia(url, 'image')).join('')}
+                                    </div>
+                                ` : ''}
+                                <div class="flex gap-6 mt-3">
+                                    <button class="like-btn flex items-center gap-1 ${isLiked ? 'text-red-500' : ''}" data-post-id="${p.id}">
+                                        <i class="${isLiked ? 'fas' : 'far'} fa-heart"></i> ${p.likes?.length||''}
+                                    </button>
+                                    <button class="comment-btn flex items-center gap-1" data-post-id="${p.id}">
+                                        <i class="far fa-comment"></i> ${p.comments?.length||''}
+                                    </button>
+                                    <button class="share-btn flex items-center gap-1" data-post-id="${p.id}">
+                                        <i class="far fa-share-square"></i>
+                                    </button>
+                                </div>
+                                <div class="comments-section hidden mt-3" data-post-id="${p.id}"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            attachFeedListeners();
+        }).catch(() => {});
+    }
+    
+    function formatContent(content) {
+        return content
+            .replace(/#(\w+)/g, '<button class="hashtag-link text-blue-500 hover:underline" data-tag="$1">#$1</button>')
+            .replace(/@(\w+)/g, '<button class="mention-link text-purple-500 hover:underline" data-username="$1">@$1</button>');
+    }
+    
+    function attachFeedListeners() {
+        document.querySelectorAll('.profile-btn').forEach(b => b.addEventListener('click', ()=> renderProfile(b.dataset.userId)));
+        document.querySelectorAll('.like-btn').forEach(b => b.addEventListener('click', async ()=> { 
+            await apiCall(`/posts/${b.dataset.postId}/like`, {method:'POST'}); 
+            loadFeed(); 
+        }));
+        document.querySelectorAll('.comment-btn').forEach(b => b.addEventListener('click', ()=> toggleComments(b.dataset.postId)));
+        document.querySelectorAll('.share-btn').forEach(b => b.addEventListener('click', ()=> sharePost(b.dataset.postId)));
+        document.querySelectorAll('.hashtag-link').forEach(b => b.addEventListener('click', ()=> { 
+            switchTab('search'); 
+            setTimeout(() => document.getElementById('searchInput').value = '#' + b.dataset.tag, 100);
+        }));
+    }
+    
+    function toggleComments(postId) {
+        const post = State.posts.find(p => p.id === postId);
+        const section = document.querySelector(`.comments-section[data-post-id="${postId}"]`);
+        if(!section) return;
+        
+        if(section.classList.contains('hidden')) {
+            section.classList.remove('hidden');
+            section.innerHTML = `
+                <div class="space-y-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                    <div class="flex gap-2">
+                        <input type="text" placeholder="Write a comment..." class="comment-input flex-1 bg-gray-100 dark:bg-gray-700 rounded-lg px-3 py-2 text-sm">
+                        <button class="post-comment-btn bg-blue-600 text-white px-4 py-2 rounded-lg text-sm" data-post-id="${postId}">Post</button>
+                    </div>
+                    <div class="comments-list space-y-2 max-h-60 overflow-y-auto">
+                        ${(post.comments||[]).map(c => {
+                            const author = State.users.find(u => u.id === c.user_id) || {name:'User', avatar_url:''};
+                            return `
+                                <div class="flex gap-2">
+                                    <div class="w-8 h-8 rounded-full bg-gray-300 overflow-hidden flex-shrink-0">
+                                        ${author.avatar_url ? `<img src="${author.avatar_url}" class="w-full h-full object-cover">` : `<span class="flex items-center justify-center w-full h-full text-xs">${author.name?.charAt(0)}</span>`}
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="bg-gray-100 dark:bg-gray-700 rounded-lg p-2">
+                                            <p class="text-xs font-semibold">${author.name}</p>
+                                            <p class="text-sm">${c.text}</p>
+                                        </div>
+                                        <span class="text-xs text-gray-500 ml-2">${formatTime(c.created_at)}</span>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+            
+            section.querySelector('.post-comment-btn').addEventListener('click', async () => {
+                const input = section.querySelector('.comment-input');
+                const text = input.value.trim();
+                if(!text) return;
+                
+                await apiCall(`/posts/${postId}/comment`, {method:'POST', body:JSON.stringify({text})});
+                input.value = '';
+                loadFeed();
+            });
+        } else {
+            section.classList.add('hidden');
+        }
+    }
+    
+    async function sharePost(postId) {
+        const chats = await apiCall('/chats').catch(() => []);
+        
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4';
+        modal.innerHTML = `
+            <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-6">
+                <h3 class="text-xl font-bold mb-4">Share to Chat</h3>
+                <div class="max-h-60 overflow-y-auto">
+                    ${chats.map(c => {
+                        const other = State.users.find(u => u.id === c.participants?.find(p => p !== State.currentUser?.id));
+                        return `<div class="share-to-chat p-3 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer" data-chat-id="${c.id}">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 overflow-hidden">
+                                    ${other?.avatar_url ? `<img src="${other.avatar_url}" class="w-full h-full object-cover">` : `<span class="text-white flex items-center justify-center w-full h-full">${other?.name?.charAt(0)||'?'}</span>`}
+                                </div>
+                                <span class="font-medium">${other?.name||'Chat'}</span>
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>
+                <button class="w-full mt-4 py-3 border rounded-xl cancel-btn">Cancel</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        
+        modal.querySelectorAll('.share-to-chat').forEach(el => el.addEventListener('click', async ()=> {
+            await apiCall(`/share/post/${postId}`, {method:'POST', body:JSON.stringify({chatId: el.dataset.chatId})});
+            showToast('Shared!', 'success'); 
+            modal.remove();
+        }));
+        modal.querySelector('.cancel-btn').addEventListener('click', ()=> modal.remove());
+        modal.addEventListener('click', (e) => { if(e.target === modal) modal.remove(); });
+    }
+    
+    // ========== SEARCH ==========
+    function renderSearch(c) { 
+        c.innerHTML = `
+            <div class="space-y-4 pb-4">
+                <div class="bg-white dark:bg-gray-800 rounded-2xl p-4">
+                    <input type="text" id="searchInput" placeholder="Search users..." class="w-full px-4 py-3 bg-gray-100 dark:bg-gray-700 rounded-xl">
+                </div>
+                <div id="searchResults" class="space-y-2"></div>
+            </div>
+        `;
+        
+        let timeout;
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => {
+                const query = e.target.value.toLowerCase();
+                if(query.length < 2) return;
+                
+                apiCall(`/users/search?q=${query}`).then(users => {
+                    document.getElementById('searchResults').innerHTML = users.map(u => `
+                        <div class="bg-white dark:bg-gray-800 rounded-xl p-4 flex items-center gap-3 cursor-pointer search-result" data-user-id="${u.id}">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 overflow-hidden">
+                                ${u.avatar_url ? `<img src="${u.avatar_url}" class="w-full h-full object-cover">` : `<span class="text-white flex items-center justify-center w-full h-full">${u.name?.charAt(0)}</span>`}
+                            </div>
+                            <div class="flex-1">
+                                <p class="font-semibold flex items-center gap-1">${u.name} ${u.verified?'<i class="fas fa-check-circle text-blue-500 text-sm"></i>':''}</p>
+                                <p class="text-sm text-gray-500">${u.bio||'Student'}</p>
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    document.querySelectorAll('.search-result').forEach(el => {
+                        el.addEventListener('click', () => renderProfile(el.dataset.userId));
+                    });
+                }).catch(() => {});
+            }, 300);
+        });
+    }
+    
+    // ========== MESSAGES TAB (With Instagram Notes) ==========
+    function renderMessages(container) {
+        container.innerHTML = `
+            <div class="fullscreen-chat flex flex-col bg-white dark:bg-gray-800 rounded-t-2xl overflow-hidden -mx-3 -mt-3">
+                <!-- Instagram-Style Notes Row -->
+                <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-semibold">Notes</h3>
+                        <button id="addNoteBtn" class="text-blue-600 text-sm">
+                            ${State.notes?.some(n => n.user_id === State.currentUser?.id) ? 'Update note' : 'Add note'}
+                        </button>
+                    </div>
+                    <div class="flex gap-3 overflow-x-auto pb-2" id="notesRow">
+                        ${renderNotesRow()}
+                    </div>
+                </div>
+                
+                <!-- Chat List -->
+                <div class="flex h-full">
+                    <div class="w-full md:w-80 border-r border-gray-200 dark:border-gray-700" id="chatListPanel">
+                        <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                            <button id="newChatBtn" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 rounded-xl">
+                                <i class="fas fa-plus mr-2"></i>New Chat
+                            </button>
+                        </div>
+                        <div id="chatList" class="overflow-y-auto h-[calc(100%-80px)]"></div>
+                    </div>
+                    <div id="chatViewPanel" class="flex-1 hidden md:flex flex-col">
+                        <div class="flex-1 flex items-center justify-center text-gray-400">
+                            <p>Select a chat to start messaging</p>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        
+        loadNotes();
+        loadChats();
+        
+        document.getElementById('addNoteBtn').addEventListener('click', showNoteEditor);
+        document.getElementById('newChatBtn').addEventListener('click', showNewChatModal);
+    }
+    
+    function renderNotesRow() {
+        const myNote = State.notes?.find(n => n.user_id === State.currentUser?.id);
+        const otherNotes = State.notes?.filter(n => n.user_id !== State.currentUser?.id) || [];
+        
+        let html = '';
+        
+        // Current user's note first
+        if(myNote) {
+            const user = State.currentUser;
+            html += `
+                <button class="flex flex-col items-center min-w-[80px] own-note-btn">
+                    <div class="relative">
+                        <div class="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 p-0.5">
+                            <div class="w-full h-full rounded-full bg-white dark:bg-gray-800 overflow-hidden">
+                                ${user?.avatar_url ? `<img src="${user.avatar_url}" class="w-full h-full object-cover">` : `<span class="text-2xl flex items-center justify-center w-full h-full">${user?.name?.charAt(0)}</span>`}
+                            </div>
+                        </div>
+                        <span class="absolute -bottom-1 -right-1 text-lg">${myNote.emoji || '💭'}</span>
+                    </div>
+                    <span class="text-xs mt-2 font-medium">Your note</span>
+                    <p class="text-xs text-gray-500 truncate max-w-[80px]">${myNote.content}</p>
+                </button>
+            `;
+        }
+        
+        // Other users' notes
+        otherNotes.forEach(note => {
+            const user = note.users || {};
+            html += `
+                <button class="flex flex-col items-center min-w-[80px] view-note-btn" data-note-id="${note.id}">
+                    <div class="relative">
+                        <div class="w-16 h-16 rounded-full bg-gradient-to-br from-gray-400 to-gray-500 p-0.5">
+                            <div class="w-full h-full rounded-full bg-white dark:bg-gray-800 overflow-hidden">
+                                ${user.avatar_url ? `<img src="${user.avatar_url}" class="w-full h-full object-cover">` : `<span class="text-2xl flex items-center justify-center w-full h-full">${user.name?.charAt(0)}</span>`}
+                            </div>
+                        </div>
+                        <span class="absolute -bottom-1 -right-1 text-lg">${note.emoji || '💬'}</span>
+                    </div>
+                    <span class="text-xs mt-2 font-medium truncate max-w-[80px]">${user.name?.split(' ')[0]}</span>
+                    <p class="text-xs text-gray-500 truncate max-w-[80px]">${note.content}</p>
+                </button>
+            `;
+        });
+        
+        return html || '<p class="text-gray-500 text-sm">No notes yet</p>';
+    }
+    
+    function loadNotes() {
+        apiCall('/notes').then(notes => {
+            State.notes = notes || [];
+            const notesRow = document.getElementById('notesRow');
+            if(notesRow) notesRow.innerHTML = renderNotesRow();
+            
+            document.querySelectorAll('.own-note-btn').forEach(b => b.addEventListener('click', showNoteEditor));
+            document.querySelectorAll('.view-note-btn').forEach(b => b.addEventListener('click', () => {
+                const note = State.notes.find(n => n.id === b.dataset.noteId);
+                if(note) showToast(`${note.users?.name}: ${note.content}`, 'info');
+            }));
+        }).catch(() => {});
+    }
+    
+    function showNoteEditor() {
+        const existingNote = State.notes?.find(n => n.user_id === State.currentUser?.id);
+        
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4';
+        modal.innerHTML = `
+            <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-6">
+                <h3 class="text-xl font-bold mb-4">${existingNote ? 'Update' : 'Add'} Note</h3>
+                <p class="text-sm text-gray-500 mb-3">Share what's on your mind (24 hours)</p>
+                <input type="text" id="noteContent" placeholder="What's on your mind?" value="${existingNote?.content||''}" maxlength="60" class="w-full p-3 border rounded-xl mb-2 bg-gray-50 dark:bg-gray-700">
+                <p class="text-right text-xs text-gray-500 mb-4"><span id="charCount">${existingNote?.content?.length||0}</span>/60</p>
+                <label class="block text-sm mb-2">Emoji (optional)</label>
+                <div class="flex gap-2 mb-4">
+                    ${['💭','😊','😎','🤔','🎓','⚽','📚','💪','🎵','✨'].map(e => `<button class="emoji-btn text-2xl p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg" data-emoji="${e}">${e}</button>`).join('')}
+                </div>
+                <input type="hidden" id="selectedEmoji" value="${existingNote?.emoji||'💭'}">
+                <div class="flex gap-2">
+                    ${existingNote ? '<button class="flex-1 py-3 border rounded-xl text-red-500 delete-note-btn">Delete</button>' : ''}
+                    <button class="flex-1 py-3 border rounded-xl cancel-btn">Cancel</button>
+                    <button class="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 rounded-xl save-btn">Save</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        
+        const input = document.getElementById('noteContent');
+        const counter = document.getElementById('charCount');
+        const emojiHidden = document.getElementById('selectedEmoji');
+        
+        input.addEventListener('input', () => counter.textContent = input.value.length);
+        
+        modal.querySelectorAll('.emoji-btn').forEach(b => {
+            b.addEventListener('click', () => {
+                emojiHidden.value = b.dataset.emoji;
+                modal.querySelectorAll('.emoji-btn').forEach(eb => eb.classList.remove('ring-2', 'ring-blue-500'));
+                b.classList.add('ring-2', 'ring-blue-500');
+            });
+        });
+        
+        modal.querySelector('.cancel-btn').addEventListener('click', ()=> modal.remove());
+        modal.querySelector('.save-btn').addEventListener('click', async ()=> {
+            const content = input.value.trim();
+            if(!content) return showToast('Note cannot be empty', 'error');
+            
+            try {
+                await apiCall('/notes', {method:'POST', body:JSON.stringify({
+                    content,
+                    emoji: emojiHidden.value
+                })});
+                showToast('Note saved!', 'success');
+                modal.remove();
+                loadNotes();
+            } catch(e) { showToast('Failed', 'error'); }
+        });
+        
+        modal.querySelector('.delete-note-btn')?.addEventListener('click', async ()=> {
+            await apiCall('/notes', {method:'DELETE'});
+            showToast('Note deleted', 'success');
+            modal.remove();
+            loadNotes();
+        });
+        
+        modal.addEventListener('click', (e) => { if(e.target === modal) modal.remove(); });
+    }
+    
+    function loadChats() {
+        apiCall('/chats').then(chats => {
+            State.chats = chats || [];
+            const chatList = document.getElementById('chatList');
+            if(!chatList) return;
+            
+            chatList.innerHTML = State.chats.map(c => {
+                const otherId = c.participants?.find(p => p !== State.currentUser?.id);
+                const other = State.users.find(u => u.id === otherId) || {name:'User', avatar_url:''};
+                const lastMsg = State.messages.filter(m => m.chat_id === c.id).sort((a,b) => new Date(b.created_at) - new Date(a.created_at))[0];
+                
+                return `
+                    <div class="chat-item p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer border-b border-gray-100 dark:border-gray-700" data-chat-id="${c.id}">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 overflow-hidden">
+                                ${other.avatar_url ? `<img src="${other.avatar_url}" class="w-full h-full object-cover">` : `<span class="text-white flex items-center justify-center w-full h-full">${other.name?.charAt(0)}</span>`}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-semibold">${other.name}</p>
+                                <p class="text-sm text-gray-500 truncate">${lastMsg?.text || 'No messages yet'}</p>
+                            </div>
+                            <span class="text-xs text-gray-400">${lastMsg ? formatTime(lastMsg.created_at) : ''}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.querySelectorAll('.chat-item').forEach(el => el.addEventListener('click', ()=> openChat(el.dataset.chatId)));
+        }).catch(() => {});
+    }
+    
+    function openChat(chatId) {
+        apiCall(`/chats/${chatId}/messages`).then(msgs => {
+            State.messages = msgs || [];
+            const panel = document.getElementById('chatViewPanel');
+            const listPanel = document.getElementById('chatListPanel');
+            
+            const chat = State.chats.find(c => c.id === chatId);
+            const otherId = chat?.participants?.find(p => p !== State.currentUser?.id);
+            const other = State.users.find(u => u.id === otherId) || {name:'User', avatar_url:'', is_online: false};
+            
+            if(window.innerWidth < 768) listPanel?.classList.add('hidden');
+            panel.classList.remove('hidden');
+            panel.classList.add('flex');
+            
+            panel.innerHTML = `
+                <div class="flex flex-col h-full">
+                    <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center gap-3">
+                        <button class="md:hidden back-to-chats text-gray-500"><i class="fas fa-arrow-left text-xl"></i></button>
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 overflow-hidden">
+                            ${other.avatar_url ? `<img src="${other.avatar_url}" class="w-full h-full object-cover">` : `<span class="text-white flex items-center justify-center w-full h-full">${other.name?.charAt(0)}</span>`}
+                        </div>
+                        <div class="flex-1">
+                            <p class="font-semibold">${other.name}</p>
+                            <p class="text-xs text-gray-500">${other.is_online ? 'Online' : 'Offline'}</p>
+                        </div>
+                    </div>
+                    
+                    <div id="messagesContainer" class="flex-1 overflow-y-auto p-4 space-y-3">
+                        ${State.messages.map(m => {
+                            const isOwn = m.sender_id === State.currentUser?.id;
+                            return `
+                                <div class="flex ${isOwn ? 'justify-end' : 'justify-start'}">
+                                    <div class="message-bubble ${isOwn ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700'} rounded-2xl px-4 py-2 max-w-[75%]">
+                                        ${m.text ? `<p>${m.text}</p>` : ''}
+                                        ${m.media_url ? renderMedia(m.media_url, 'image') : ''}
+                                        ${m.voice_url ? `
+                                            <div class="flex items-center gap-2">
+                                                <button class="play-voice-btn text-xl" data-url="${m.voice_url}"><i class="fas fa-play"></i></button>
+                                                <div class="voice-wave">
+                                                    <span></span><span></span><span></span><span></span><span></span>
+                                                </div>
+                                            </div>
+                                        ` : ''}
+                                        <div class="flex items-center justify-end gap-1 mt-1">
+                                            <span class="text-xs ${isOwn ? 'text-blue-100' : 'text-gray-500'}">${formatTime(m.created_at)}</span>
+                                            ${isOwn ? `<i class="fas fa-check-double text-xs ${m.read ? 'text-blue-300' : ''}"></i>` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                    
+                    <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center gap-2">
+                            <button id="voiceRecordBtn" class="p-3 bg-gray-200 dark:bg-gray-700 rounded-full"><i class="fas fa-microphone"></i></button>
+                            <input type="text" id="messageInput" placeholder="Type a message..." class="flex-1 bg-gray-100 dark:bg-gray-700 rounded-full px-4 py-3">
+                            <input type="file" id="chatMediaInput" accept="image/*" class="hidden">
+                            <button id="attachMediaBtn" class="p-3"><i class="fas fa-image"></i></button>
+                            <button id="sendMessageBtn" class="p-3 bg-blue-600 text-white rounded-full"><i class="fas fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            panel.querySelector('.back-to-chats')?.addEventListener('click', ()=> {
+                listPanel?.classList.remove('hidden');
+                panel.classList.add('hidden');
+            });
+            
+            const msgInput = document.getElementById('messageInput');
+            const sendBtn = document.getElementById('sendMessageBtn');
+            
+            sendBtn.addEventListener('click', async ()=> {
+                const text = msgInput.value.trim();
+                if(!text) return;
+                await apiCall(`/chats/${chatId}/messages`, {method:'POST', body:JSON.stringify({text})});
+                msgInput.value = '';
+                openChat(chatId);
+            });
+            
+            msgInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') sendBtn.click(); });
+            
+            document.getElementById('messagesContainer').scrollTop = document.getElementById('messagesContainer').scrollHeight;
+        });
+    }
+    
+    function showNewChatModal() {
+        apiCall('/users/search?q=').then(users => {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4';
+            modal.innerHTML = `
+                <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-6">
+                    <h3 class="text-xl font-bold mb-4">New Chat</h3>
+                    <input type="text" id="userSearch" placeholder="Search users..." class="w-full p-3 border rounded-xl mb-4 bg-gray-50 dark:bg-gray-700">
+                    <div id="userResults" class="max-h-60 overflow-y-auto"></div>
+                    <button class="w-full mt-4 py-3 border rounded-xl cancel-btn">Cancel</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            document.getElementById('userSearch').addEventListener('input', (e) => {
+                const q = e.target.value.toLowerCase();
+                const filtered = users.filter(u => u.id !== State.currentUser?.id && u.name.toLowerCase().includes(q));
+                
+                document.getElementById('userResults').innerHTML = filtered.map(u => `
+                    <div class="start-chat p-3 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer" data-user-id="${u.id}">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 overflow-hidden">
+                                ${u.avatar_url ? `<img src="${u.avatar_url}" class="w-full h-full object-cover">` : `<span class="text-white flex items-center justify-center w-full h-full">${u.name?.charAt(0)}</span>`}
+                            </div>
+                            <span>${u.name}</span>
+                        </div>
+                    </div>
+                `).join('');
+                
+                document.querySelectorAll('.start-chat').forEach(el => el.addEventListener('click', async ()=> {
+                    const otherId = el.dataset.userId;
+                    let chat = State.chats.find(c => c.participants?.includes(State.currentUser?.id) && c.participants?.includes(otherId));
+                    
+                    if(!chat) {
+                        chat = await apiCall('/chats', {method:'POST', body:JSON.stringify({participants: [otherId], type: 'individual'})});
+                        State.chats.push(chat);
+                    }
+                    
+                    modal.remove();
+                    openChat(chat.id);
+                }));
+            });
+            
+            modal.querySelector('.cancel-btn').addEventListener('click', ()=> modal.remove());
+            modal.addEventListener('click', (e) => { if(e.target === modal) modal.remove(); });
+        }).catch(() => {});
+    }
+    
+    // ========== PROFILE TAB ==========
+    function renderProfile(uid) {
+        const user = State.users.find(u => u.id === uid) || State.currentUser;
+        if(!user) return;
+        
+        const isOwn = uid === State.currentUser?.id;
+        const isFollowing = State.currentUser?.following?.includes(uid);
+        const userPosts = State.posts.filter(p => p.user_id === uid);
+        
+        const m = document.getElementById('mainContent');
+        m.innerHTML = `
+            <div class="max-w-4xl mx-auto pb-4">
+                <div class="relative h-48 md:h-64 rounded-t-2xl bg-gradient-to-r from-blue-400 to-purple-500 overflow-hidden">
+                    ${user.cover_url ? `<img src="${user.cover_url}" class="w-full h-full object-cover">` : ''}
+                    ${isOwn ? `
+                        <input type="file" id="coverUpload" accept="image/*" class="hidden">
+                        <button id="changeCoverBtn" class="absolute bottom-4 right-4 bg-white dark:bg-gray-800 px-4 py-2 rounded-full shadow-md"><i class="fas fa-camera mr-2"></i>Edit Cover</button>
+                    ` : ''}
+                </div>
+                
+                <div class="px-6 pb-6 bg-white dark:bg-gray-800 rounded-b-2xl shadow-sm">
+                    <div class="flex flex-col md:flex-row gap-6 -mt-16">
+                        <div class="relative">
+                            <div class="w-32 h-32 rounded-full border-4 border-white dark:border-gray-800 bg-gradient-to-br from-blue-500 to-purple-600 overflow-hidden">
+                                ${user.avatar_url ? `<img src="${user.avatar_url}" class="w-full h-full object-cover">` : `<span class="text-white text-4xl flex items-center justify-center w-full h-full">${user.name?.charAt(0)}</span>`}
+                            </div>
+                            ${isOwn ? `
+                                <input type="file" id="avatarUpload" accept="image/*" class="hidden">
+                                <button id="changeAvatarBtn" class="absolute bottom-0 right-0 bg-gray-100 dark:bg-gray-700 p-2 rounded-full shadow-md"><i class="fas fa-camera"></i></button>
+                            ` : ''}
+                        </div>
+                        
+                        <div class="flex-1 pt-16 md:pt-0">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <h2 class="text-2xl font-bold flex items-center gap-2">
+                                        ${user.name}
+                                        ${user.verified ? '<i class="fas fa-check-circle text-blue-500"></i>' : ''}
+                                    </h2>
+                                    <p class="text-gray-500">${user.bio || 'No bio yet'}</p>
+                                </div>
+                                
+                                <div class="flex gap-2">
+                                    ${isOwn ? `
+                                        <button id="editProfileBtn" class="px-4 py-2 border rounded-full">Edit Profile</button>
+                                    ` : `
+                                        <button class="follow-btn px-6 py-2 ${isFollowing ? 'bg-gray-200' : 'bg-blue-600 text-white'} rounded-full" data-user-id="${uid}">
+                                            ${isFollowing ? 'Following' : 'Follow'}
+                                        </button>
+                                        <button class="message-btn px-4 py-2 border rounded-full" data-user-id="${uid}">
+                                            <i class="fas fa-comment"></i>
+                                        </button>
+                                    `}
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-8 mt-6">
+                                <span class="font-semibold"><span class="text-xl">${user.followers?.length||0}</span> followers</span>
+                                <span class="font-semibold"><span class="text-xl">${user.following?.length||0}</span> following</span>
+                                <span class="font-semibold"><span class="text-xl">${userPosts.length}</span> posts</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 grid grid-cols-3 gap-1">
+                    ${userPosts.map(p => `
+                        <div class="aspect-square bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden cursor-pointer" data-post-id="${p.id}">
+                            ${p.media_urls?.[0] ? `<img src="${p.media_urls[0]}" class="w-full h-full object-cover">` : `<div class="p-4"><p class="text-sm">${p.content}</p></div>`}
+                        </div>
+                    `).join('')}
+                </div>
+                
+                ${isOwn ? renderSettings() : ''}
+            </div>
+        `;
+        
+        if(isOwn) {
+            document.getElementById('changeAvatarBtn')?.addEventListener('click', ()=> document.getElementById('avatarUpload').click());
+            document.getElementById('avatarUpload')?.addEventListener('change', async (e) => {
+                const f = e.target.files[0]; if(!f) return;
+                user.avatar_url = await fileToBase64(f);
+                await apiCall(`/users/${user.id}`, {method:'PUT', body:JSON.stringify({avatar_url: user.avatar_url})});
+                renderProfile(uid);
+            });
+            
+            document.getElementById('changeCoverBtn')?.addEventListener('click', ()=> document.getElementById('coverUpload').click());
+            document.getElementById('coverUpload')?.addEventListener('change', async (e) => {
+                const f = e.target.files[0]; if(!f) return;
+                user.cover_url = await fileToBase64(f);
+                await apiCall(`/users/${user.id}`, {method:'PUT', body:JSON.stringify({cover_url: user.cover_url})});
+                renderProfile(uid);
+            });
+            
+            document.getElementById('editProfileBtn')?.addEventListener('click', ()=> {
+                const newBio = prompt('Edit bio:', user.bio||'');
+                if(newBio !== null) { user.bio = newBio; apiCall(`/users/${user.id}`, {method:'PUT', body:JSON.stringify({bio: newBio})}); renderProfile(uid); }
+            });
+        }
+        
+        document.querySelector('.follow-btn')?.addEventListener('click', async function() {
+            if(State.currentUser.following?.includes(uid)) {
+                State.currentUser.following = State.currentUser.following.filter(id => id !== uid);
+                user.followers = user.followers?.filter(id => id !== State.currentUser.id);
+            } else {
+                if(!State.currentUser.following) State.currentUser.following = [];
+                State.currentUser.following.push(uid);
+                if(!user.followers) user.followers = [];
+                user.followers.push(State.currentUser.id);
+            }
+            await apiCall(`/users/${State.currentUser.id}`, {method:'PUT', body:JSON.stringify({following: State.currentUser.following})});
+            renderProfile(uid);
+        });
+        
+        document.querySelector('.message-btn')?.addEventListener('click', async ()=> {
+            let chat = State.chats.find(c => c.participants?.includes(State.currentUser?.id) && c.participants?.includes(uid));
+            if(!chat) {
+                chat = await apiCall('/chats', {method:'POST', body:JSON.stringify({participants: [uid], type: 'individual'})});
+                State.chats.push(chat);
+            }
+            switchTab('messages');
+            setTimeout(() => openChat(chat.id), 100);
+        });
+        
+        m.querySelectorAll('[data-post-id]').forEach(el => {
+            el.addEventListener('click', ()=> { switchTab('home'); setTimeout(() => document.querySelector(`[data-post-id="${el.dataset.postId}"]`)?.scrollIntoView({behavior:'smooth'}), 100); });
+        });
+    }
+    
+    function renderSettings() {
+        return `
+            <div class="mt-6 p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-sm">
+                <h3 class="font-bold mb-4">Settings & Preferences</h3>
+                
+                <button id="themeToggleBtn" class="w-full flex items-center justify-between p-3 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+                    <span><i class="fas fa-moon mr-3"></i>Dark Mode</span>
+                    <span id="themeStatus">${State.theme === 'dark' ? 'On' : 'Off'}</span>
+                </button>
+                
+                <button class="w-full flex items-center justify-between p-3 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg" onclick="showAbout()">
+                    <span><i class="fas fa-info-circle mr-3"></i>About ROGZZ</span>
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+                
+                <button class="w-full flex items-center justify-between p-3 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg" onclick="showDeveloper()">
+                    <span><i class="fas fa-code mr-3"></i>Developer</span>
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+                
+                <button class="w-full flex items-center justify-between p-3 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg" onclick="showHelp()">
+                    <span><i class="fas fa-question-circle mr-3"></i>Help Center</span>
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+                
+                <button class="w-full flex items-center justify-between p-3 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg" onclick="showPrivacyPolicy()">
+                    <span><i class="fas fa-shield-alt mr-3"></i>Privacy Policy</span>
+                    <i class="fas fa-external-link-alt text-xs"></i>
+                </button>
+                
+                <button class="w-full flex items-center justify-between p-3 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg" onclick="showTerms()">
+                    <span><i class="fas fa-file-contract mr-3"></i>Terms of Service</span>
+                    <i class="fas fa-external-link-alt text-xs"></i>
+                </button>
+                
+                <div class="w-full flex items-center justify-between p-3 text-gray-500">
+                    <span><i class="fas fa-tag mr-3"></i>Version</span>
+                    <span>2.0.0 (Production)</span>
+                </div>
+                
+                <button id="exportDataBtn" class="w-full text-left p-3 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg mt-2">
+                    <i class="fas fa-download mr-3"></i>Export My Data
+                </button>
+                
+                <button id="logoutBtn" class="w-full text-left p-3 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg">
+                    <i class="fas fa-sign-out-alt mr-3"></i>Logout
+                </button>
+            </div>
+        `;
+    }
+    
+    // ========== GLOBAL FUNCTIONS ==========
+    window.showAbout = () => {
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4';
+        modal.innerHTML = `
+            <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-6">
+                <h3 class="text-xl font-bold mb-4">About ROGZZ</h3>
+                <p class="mb-4">ROGZZ is a modern social platform designed for students to connect, share moments, and collaborate.</p>
+                <p class="mb-2"><strong>Founded:</strong> 2024</p>
+                <p class="mb-2"><strong>Mission:</strong> Empowering student connections worldwide.</p>
+                <p class="mb-4"><strong>Made with:</strong> ❤️ by Jamleck</p>
+                <button class="w-full py-3 bg-blue-600 text-white rounded-xl close-btn">Close</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        modal.querySelector('.close-btn').addEventListener('click', ()=> modal.remove());
+        modal.addEventListener('click', (e) => { if(e.target === modal) modal.remove(); });
+    };
+    
+    window.showDeveloper = () => {
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4';
+        modal.innerHTML = `
+            <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-6">
+                <h3 class="text-xl font-bold mb-4">Developer</h3>
+                <p class="mb-2"><strong>Name:</strong> Jamleck</p>
+                <p class="mb-2"><strong>Role:</strong> Full Stack Developer</p>
+                <p class="mb-4"><strong>Contact:</strong> developer@rogzz.com</p>
+                <p class="text-sm text-gray-500 mb-4">ROGZZ v2.0 - Built with Vanilla JS, Supabase & Cloudinary</p>
+                <button class="w-full py-3 bg-blue-600 text-white rounded-xl close-btn">Close</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        modal.querySelector('.close-btn').addEventListener('click', ()=> modal.remove());
+        modal.addEventListener('click', (e) => { if(e.target === modal) modal.remove(); });
+    };
+    
+    window.showHelp = () => {
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4';
+        modal.innerHTML = `
+            <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-6 max-h-96 overflow-y-auto">
+                <h3 class="text-xl font-bold mb-4">Help Center</h3>
+                <div class="space-y-3">
+                    <details class="border-b pb-2"><summary class="font-semibold">How to post?</summary><p class="mt-2 text-sm">Tap the text box on Home tab, add media if desired, and tap Post.</p></details>
+                    <details class="border-b pb-2"><summary class="font-semibold">How to add a story?</summary><p class="mt-2 text-sm">Tap your profile picture with the + icon on Home tab.</p></details>
+                    <details class="border-b pb-2"><summary class="font-semibold">How to send a message?</summary><p class="mt-2 text-sm">Go to Messages tab, select a chat or start a new one.</p></details>
+                    <details class="border-b pb-2"><summary class="font-semibold">How to get verified?</summary><p class="mt-2 text-sm">Go to Profile, tap "Apply for verification" and wait for admin review.</p></details>
+                </div>
+                <button class="w-full mt-4 py-3 bg-blue-600 text-white rounded-xl close-btn">Close</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        modal.querySelector('.close-btn').addEventListener('click', ()=> modal.remove());
+        modal.addEventListener('click', (e) => { if(e.target === modal) modal.remove(); });
+    };
+    
+    window.showPrivacyPolicy = () => {
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 z-50 bg-white dark:bg-gray-900 overflow-y-auto';
+        modal.innerHTML = `
+            <div class="max-w-3xl mx-auto p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold">Privacy Policy</h2>
+                    <button onclick="this.closest('.fixed').remove()" class="text-2xl">&times;</button>
+                </div>
+                <div class="prose dark:prose-invert">
+                    <h3>1. Information We Collect</h3><p>ROGZZ collects only the information you provide: name, email, profile picture, and content you post.</p>
+                    <h3>2. How We Use Your Information</h3><p>Your information is used solely to provide the ROGZZ service and is never sold to third parties.</p>
+                    <h3>3. Data Storage</h3><p>Data is securely stored on Supabase and Cloudinary servers with industry-standard encryption.</p>
+                    <h3>4. Your Rights</h3><p>You can export or delete your data at any time from Profile Settings.</p>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    };
+    
+    window.showTerms = () => {
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 z-50 bg-white dark:bg-gray-900 overflow-y-auto';
+        modal.innerHTML = `
+            <div class="max-w-3xl mx-auto p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold">Terms of Service</h2>
+                    <button onclick="this.closest('.fixed').remove()" class="text-2xl">&times;</button>
+                </div>
+                <div class="prose dark:prose-invert">
+                    <h3>1. Acceptance</h3><p>By using ROGZZ, you agree to these terms.</p>
+                    <h3>2. User Conduct</h3><p>Be respectful. No harassment, hate speech, or inappropriate content.</p>
+                    <h3>3. Content Ownership</h3><p>You own your content. We have license to display it on ROGZZ.</p>
+                    <h3>4. Account Termination</h3><p>We reserve the right to suspend accounts violating these terms.</p>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    };
+    
+    // ========== INIT ==========
+    function checkSplash() {
+        if(!sessionStorage.getItem('splash')) {
+            setTimeout(()=> { 
+                document.getElementById('splashScreen').style.opacity='0'; 
+                setTimeout(()=> { 
+                    document.getElementById('splashScreen').classList.add('hidden'); 
+                    document.getElementById('appContainer').classList.remove('hidden'); 
+                    sessionStorage.setItem('splash','1'); 
+                    initApp(); 
+                },800); 
+            },2000);
+        } else { 
+            document.getElementById('splashScreen').classList.add('hidden'); 
+            document.getElementById('appContainer').classList.remove('hidden'); 
+            initApp(); 
+        }
+    }
+    
+    function initApp() {
+        const savedTheme = localStorage.getItem('rogzz_theme')||'light'; 
+        State.theme = savedTheme; 
+        document.documentElement.classList.toggle('dark', savedTheme==='dark');
+        
+        document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', ()=> switchTab(b.dataset.tab)));
+        
+        document.getElementById('notificationBell').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const panel = document.getElementById('notificationPanel');
+            panel.classList.toggle('hidden');
+            
+            if(!panel.classList.contains('hidden')) {
+                apiCall('/notifications').then(notifs => {
+                    State.notifications = notifs||[];
+                    document.getElementById('notifList').innerHTML = State.notifications.map(n => `
+                        <div class="p-4 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer ${n.read ? '' : 'bg-blue-50 dark:bg-blue-900/20'}" data-notif-id="${n.id}">
+                            <p><span class="font-semibold">${n.from_user?.name||'Someone'}</span> ${n.type}${n.post_id ? '' : ''}</p>
+                            <p class="text-xs text-gray-500">${formatTime(n.created_at)}</p>
+                        </div>
+                    `).join('');
+                }).catch(()=>{});
+            }
+        });
+        
+        document.addEventListener('click', (e) => {
+            const panel = document.getElementById('notificationPanel');
+            const bell = document.getElementById('notificationBell');
+            if(panel && !panel.contains(e.target) && !bell.contains(e.target)) panel.classList.add('hidden');
+        });
+        
+        const token = localStorage.getItem('rogzz_token');
+        const user = JSON.parse(localStorage.getItem('rogzz_current') || 'null');
+        if(token && user) { 
+            State.token = token; 
+            State.currentUser = user; 
+            
+            // Load users for lookup
+            apiCall('/users').then(users => { State.users = users||[]; }).catch(()=>{});
+            
+            renderApp(); 
+        } else showAuth('login');
+    }
+    
+    checkSplash();
+})();
+</script>
+</body>
+</html>

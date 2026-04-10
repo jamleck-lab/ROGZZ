@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>ROGZZ · Admin Control Panel</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&family=Poppins:wght@400;500;600;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, h4 { font-family: 'Poppins', sans-serif; }
+        
+        .calligraphy-K {
+            font-family: 'Dancing Script', cursive;
+            font-weight: 700;
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #8b5cf6, #3b82f6, #06b6d4);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-block;
+            transform: rotate(-3deg);
+        }
+        
+        .sidebar { transition: transform 0.3s ease; }
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 50; transform: translateX(-100%); width: 280px; }
+            .sidebar.open { transform: translateX(0); }
+            .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 45; display: none; }
+            .sidebar-overlay.show { display: block; }
+        }
+        
+        .stat-card { transition: all 0.2s ease; }
+        .stat-card:hover { transform: translateY(-2px); }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; display: inline-block; }
+        .badge-success { background: #d1fae5; color: #065f46; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+        .badge-danger { background: #fee2e2; color: #991b1b; }
+        .badge-info { background: #dbeafe; color: #1e40af; }
+        
+        .dark .badge-success { background: #064e3b; color: #a7f3d0; }
+        .dark .badge-warning { background: #78350f; color: #fde68a; }
+        .dark .badge-danger { background: #7f1d1d; color: #fecaca; }
+        .dark .badge-info { background: #1e3a8a; color: #bfdbfe; }
+        
+        .toast { animation: slideDown 0.3s ease; }
+        @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-950 text-gray-900 dark:text-gray-100">
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-gray-900 rounded-3xl shadow-2xl p-8">
+        <div class="text-center mb-8">
+            <span class="calligraphy-K text-6xl">K</span>
+            <h2 class="text-2xl font-bold mt-2">ROGZZ Admin</h2>
+            <p class="text-gray-500 dark:text-gray-400 mt-1">Boys School Control Panel</p>
+        </div>
+        
+        <div class="space-y-4">
+            <div><label class="block text-sm font-medium mb-2">Email</label><input type="email" id="adminEmail" placeholder="admin@rogzz.com" value="admin@rogzz.com" class="w-full px-4 py-3 border rounded-xl bg-gray-50 dark:bg-gray-800"></div>
+            <div><label class="block text-sm font-medium mb-2">Password</label><input type="password" id="adminPassword" placeholder="••••••••" value="Admin123" class="w-full px-4 py-3 border rounded-xl bg-gray-50 dark:bg-gray-800"></div>
+            <button id="loginBtn" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 rounded-xl font-semibold"><i class="fas fa-lock mr-2"></i>Access Control Panel</button>
+        </div>
+        <p class="text-center text-xs text-gray-500 mt-6">ROGZZ Boys School · Authorized Personnel Only</p>
+    </div>
+</div>
+
+<!-- SIDEBAR OVERLAY -->
+<div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel" class="hidden min-h-screen flex">
+    
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar w-72 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">
+        <div class="p-6 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="calligraphy-K text-4xl">K</span>
+                <span class="text-xl font-bold">ROGZZ Admin</span>
+            </div>
+            <button id="closeSidebarBtn" class="md:hidden p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+            <a href="#" data-page="dashboard" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+                <i class="fas fa-chart-pie w-5"></i><span>Dashboard</span>
+            </a>
+            <a href="#" data-page="users" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                <i class="fas fa-users w-5"></i><span>Student Management</span>
+            </a>
+            <a href="#" data-page="verification" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 relative">
+                <i class="fas fa-check-circle w-5"></i><span>Verification</span>
+                <span id="pendingVerificationBadge" class="absolute right-3 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+            </a>
+            <a href="#" data-page="suspended" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                <i class="fas fa-user-slash w-5"></i><span>Suspended Students</span>
+            </a>
+            <a href="#" data-page="reports" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 relative">
+                <i class="fas fa-flag w-5"></i><span>Reports</span>
+                <span id="pendingReportsBadge" class="absolute right-3 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+            </a>
+            <a href="#" data-page="posts" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                <i class="fas fa-newspaper w-5"></i><span>Content Moderation</span>
+            </a>
+            <a href="#" data-page="stories" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                <i class="fas fa-history w-5"></i><span>Stories</span>
+            </a>
+            <a href="#" data-page="settings" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                <i class="fas fa-cog w-5"></i><span>System Settings</span>
+            </a>
+        </nav>
+        
+        <div class="p-4 border-t border-gray-200 dark:border-gray-800">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold" id="adminAvatar">A</div>
+                <div><p class="font-semibold" id="adminName">Admin</p><p class="text-xs text-gray-500">Super Admin</p></div>
+            </div>
+            <button id="logoutBtn" class="w-full py-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg"><i class="fas fa-sign-out-alt mr-2"></i>Logout</button>
+        </div>
+    </aside>
+    
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 overflow-y-auto">
+        <header class="sticky top-0 z-30 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 px-4 py-3 flex items-center justify-between">
+            <button id="mobileMenuBtn" class="md:hidden p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"><i class="fas fa-bars text-xl"></i></button>
+            <h1 class="text-xl font-bold" id="pageTitle">Dashboard</h1>
+            <div class="flex items-center gap-2">
+                <button id="refreshBtn" class="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg" title="Refresh Data"><i class="fas fa-sync-alt"></i></button>
+                <button id="exportDataBtn" class="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg" title="Export Data"><i class="fas fa-download"></i></button>
+            </div>
+        </header>
+        
+        <div id="contentContainer" class="p-4 md:p-6 max-w-7xl mx-auto">
+            <div class="flex items-center justify-center py-12"><div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div></div>
+        </div>
+    </main>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+<script>
+(function(){
+    "use strict";
+    
+    const getAPIBaseURL = () => {
+        const hostname = window.location.hostname;
+        const port = '5000';
+        if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '') {
+            return `http://localhost:${port}/api`;
+        }
+        return `http://${hostname}:${port}/api`;
+    };
+    const API_BASE = getAPIBaseURL();
+    console.log('📡 Admin API:', API_BASE);
+    
+    let token = localStorage.getItem('admin_token');
+    let adminUser = null;
+    let currentPage = 'dashboard';
+    let allData = { users: [], posts: [], stories: [], suspended: [], applications: [], reports: [] };
+    
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    
+    function showToast(msg, type='info') {
+        const c = document.getElementById('toastContainer');
+        const t = document.createElement('div');
+        t.className = `toast px-4 py-3 rounded-xl shadow-lg text-white ${type==='error'?'bg-red-500':type==='success'?'bg-green-600':'bg-gray-800'}`;
+        t.innerHTML = `<i class="fas fa-${type==='error'?'exclamation-circle':'check-circle'} mr-2"></i>${msg}`;
+        c.appendChild(t); setTimeout(()=>t.remove(), 3000);
+    }
+    
+    function formatTime(ts) { return ts ? new Date(ts).toLocaleString() : 'N/A'; }
+    function formatNumber(n) { return n?.toLocaleString() || '0'; }
+    
+    async function apiCall(endpoint, options={}) {
+        const headers = { ...options.headers };
+        if(!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+        if(token) headers['Authorization'] = `Bearer ${token}`;
+        const res = await fetch(API_BASE + endpoint, { ...options, headers });
+        if(!res.ok) throw new Error(await res.text());
+        return res.json();
+    }
+    
+    async function loadAllData() {
+        try {
+            const [users, posts, stories] = await Promise.all([
+                apiCall('/users').catch(()=>[]),
+                apiCall('/posts').catch(()=>({posts:[]})),
+                apiCall('/stories').catch(()=>[])
+            ]);
+            allData = { users: users||[], posts: (posts||{}).posts||[], stories: stories||[] };
+            console.log('✅ Data loaded:', { users: allData.users.length, posts: allData.posts.length });
+        } catch(e) { console.warn('Data load error:', e); }
+    }
+    
+    function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('show'); }
+    function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('show'); }
+    
+    async function login(email, pass) {
+        const data = await apiCall('/auth/login', {method:'POST', body:JSON.stringify({email, password: pass})});
+        if(data.user.role !== 'admin') throw new Error('Admin access required');
+        token = data.token; adminUser = data.user;
+        localStorage.setItem('admin_token', token);
+        return data.user;
+    }
+    
+    function logout() {
+        token = null; adminUser = null;
+        localStorage.removeItem('admin_token');
+        document.getElementById('loginScreen').classList.remove('hidden');
+        document.getElementById('adminPanel').classList.add('hidden');
+        closeSidebar();
+    }
+    
+    function renderPage(page) {
+        currentPage = page;
+        document.getElementById('pageTitle').textContent = page.charAt(0).toUpperCase() + page.slice(1);
+        document.querySelectorAll('.nav-item').forEach(el => {
+            const isActive = el.dataset.page === page;
+            el.classList.toggle('bg-blue-50', isActive);
+            el.classList.toggle('dark:bg-blue-900/30', isActive);
+            el.classList.toggle('text-blue-600', isActive);
+        });
+        if(window.innerWidth < 768) closeSidebar();
+        
+        const container = document.getElementById('contentContainer');
+        const renderers = { 
+            dashboard: renderDashboard, users: renderUsers, verification: ()=>'<p class="p-4">Verification</p>',
+            suspended: ()=>'<p class="p-4">Suspended</p>', reports: ()=>'<p class="p-4">Reports</p>',
+            posts: renderPosts, stories: renderStories, settings: renderSettings
+        };
+        container.innerHTML = renderers[page] ? renderers[page]() : '<p class="text-center py-12">Coming soon</p>';
+    }
+    
+    function renderDashboard() {
+        const students = allData.users.filter(u => u.role === 'student');
+        return `<div class="space-y-6"><div class="grid grid-cols-2 md:grid-cols-4 gap-4"><div class="stat-card bg-white dark:bg-gray-800 p-5 rounded-xl"><p class="text-gray-500">Total Students</p><p class="text-3xl font-bold">${students.length}</p></div><div class="stat-card bg-white dark:bg-gray-800 p-5 rounded-xl"><p class="text-gray-500">Total Posts</p><p class="text-3xl font-bold">${allData.posts.length}</p></div><div class="stat-card bg-white dark:bg-gray-800 p-5 rounded-xl"><p class="text-gray-500">Active Stories</p><p class="text-3xl font-bold">${allData.stories.length}</p></div><div class="stat-card bg-white dark:bg-gray-800 p-5 rounded-xl"><p class="text-gray-500">Verified</p><p class="text-3xl font-bold">${students.filter(u=>u.verified).length}</p></div></div><div class="bg-white dark:bg-gray-800 rounded-xl p-4"><h3 class="font-bold mb-3">🇰🇪 Kenyan Students</h3>${students.slice(0,10).map(u => `<div class="flex items-center justify-between p-2"><span>${u.name} ${u.verified?'✓':''}</span><span class="text-sm text-gray-500">${u.grade||''}</span></div>`).join('')}</div></div>`;
+    }
+    
+    function renderUsers() {
+        return `<div class="space-y-4"><h2 class="text-2xl font-bold">Student Management</h2><div class="bg-white dark:bg-gray-800 rounded-xl overflow-x-auto"><table class="w-full"><thead><tr><th class="p-3">Name</th><th class="p-3">Email</th><th class="p-3">Grade</th><th class="p-3">Status</th><th class="p-3">Actions</th></tr></thead><tbody>${allData.users.filter(u=>u.role==='student').map(u => `<tr><td class="p-3">${u.name} ${u.verified?'✓':''}</td><td class="p-3">${u.email}</td><td class="p-3">${u.grade||'-'}</td><td class="p-3"><span class="badge ${allData.suspended?.includes(u.id)?'badge-danger':'badge-success'}">${allData.suspended?.includes(u.id)?'Suspended':'Active'}</span></td><td class="p-3"><button class="text-red-500 delete-user" data-id="${u.id}"><i class="fas fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div></div>`;
+    }
+    
+    function renderPosts() {
+        return `<div class="space-y-4"><h2 class="text-2xl font-bold">Content Moderation</h2><div class="bg-white dark:bg-gray-800 rounded-xl overflow-x-auto"><table class="w-full"><thead><tr><th class="p-3">Author</th><th class="p-3">Content</th><th class="p-3">Date</th><th class="p-3">Actions</th></tr></thead><tbody>${allData.posts.slice(0,50).map(p => { const a = allData.users.find(u=>u.id===p.user_id) || {}; return `<tr><td class="p-3">${a.name||'Unknown'}</td><td class="p-3">${p.content?.substring(0,60)||'[Media]'}</td><td class="p-3">${formatTime(p.created_at)}</td><td class="p-3"><button class="text-red-500 delete-post" data-id="${p.id}"><i class="fas fa-trash"></i></button></td></tr>`; }).join('')}</tbody></table></div></div>`;
+    }
+    
+    function renderStories() {
+        return `<div class="space-y-4"><h2 class="text-2xl font-bold">Active Stories</h2><div class="grid grid-cols-2 md:grid-cols-4 gap-4">${allData.stories.map(s => { const u = allData.users.find(x=>x.id===s.user_id) || {}; return `<div class="bg-white dark:bg-gray-800 p-3 rounded-xl"><div class="w-full h-32 rounded-lg overflow-hidden">${s.media_url?`<img src="${s.media_url}" class="w-full h-full object-cover">`:`<div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-500 to-pink-500 text-white">${s.text_content||'Story'}</div>`}</div><p class="mt-2">${u.name||'Unknown'}</p><button class="text-red-500 text-sm delete-story" data-id="${s.id}">Delete</button></div>`}).join('')}</div></div>`;
+    }
+    
+    function renderSettings() {
+        return `<div class="space-y-6 max-w-2xl"><h2 class="text-2xl font-bold">System Settings</h2><div class="bg-white dark:bg-gray-800 rounded-xl p-6"><div class="p-4 border rounded-lg"><h3 class="font-bold text-red-600 mb-2">Danger Zone</h3><button id="clearAllDataBtn" class="bg-red-500 text-white px-4 py-2 rounded-lg mr-3"><i class="fas fa-trash-alt mr-2"></i>Clear All Data</button><button id="exportSystemDataBtn" class="border px-4 py-2 rounded-lg"><i class="fas fa-download mr-2"></i>Export Database</button></div></div></div>`;
+    }
+    
+    async function init() {
+        document.getElementById('loginBtn').addEventListener('click', async() => {
+            try {
+                const user = await login(document.getElementById('adminEmail').value, document.getElementById('adminPassword').value);
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('adminPanel').classList.remove('hidden');
+                document.getElementById('adminAvatar').textContent = user.name.charAt(0);
+                document.getElementById('adminName').textContent = user.name;
+                await loadAllData();
+                renderPage('dashboard');
+                showToast('Welcome, Administrator!', 'success');
+            } catch(e) { showToast(e.message, 'error'); }
+        });
+        
+        document.getElementById('logoutBtn').addEventListener('click', logout);
+        document.getElementById('refreshBtn').addEventListener('click', async ()=> { await loadAllData(); renderPage(currentPage); showToast('Refreshed', 'success'); });
+        
+        document.querySelectorAll('.nav-item').forEach(el => el.addEventListener('click', e => { e.preventDefault(); renderPage(el.dataset.page); }));
+        document.getElementById('mobileMenuBtn')?.addEventListener('click', openSidebar);
+        document.getElementById('closeSidebarBtn')?.addEventListener('click', closeSidebar);
+        overlay.addEventListener('click', closeSidebar);
+        
+        const savedToken = localStorage.getItem('admin_token');
+        if(savedToken) {
+            token = savedToken;
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('adminPanel').classList.remove('hidden');
+            adminUser = { name: 'Admin' };
+            document.getElementById('adminAvatar').textContent = 'A';
+            document.getElementById('adminName').textContent = 'Admin';
+            await loadAllData();
+            renderPage('dashboard');
+        }
+    }
+    
+    init();
+})();
+</script>
+</body>
+</html>
